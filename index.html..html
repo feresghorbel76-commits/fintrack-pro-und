@@ -1,0 +1,1147 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FinTrack Pro 2026</title>
+<!-- Firebase Compat SDK v9.23.0 — version testée et stable -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<!-- Chart.js & Icons -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --nav:#0F172A;--nav2:#1E293B;--bg:#F1F5F9;--card:#FFFFFF;--border:#E2E8F0;
+  --text:#1E293B;--muted:#64748B;
+  --blue:#2563EB;--green:#10B981;--orange:#F59E0B;--red:#EF4444;
+  --purple:#8B5CF6;--teal:#0891B2;
+  font-family:'Segoe UI',system-ui,sans-serif;
+}
+body{background:var(--bg);color:var(--text);min-height:100vh}
+
+/* ===== AUTH ===== */
+#auth{position:fixed;inset:0;background:linear-gradient(135deg,#0F172A,#1E3A5F);display:flex;align-items:center;justify-content:center;z-index:9999}
+.auth-box{background:#fff;border-radius:16px;padding:40px;width:400px;box-shadow:0 24px 64px rgba(0,0,0,.35)}
+.auth-logo{text-align:center;margin-bottom:28px}
+.auth-logo .ic{width:60px;height:60px;background:var(--blue);border-radius:16px;display:inline-flex;align-items:center;justify-content:center;margin-bottom:12px;box-shadow:0 8px 24px rgba(37,99,235,.4)}
+.auth-logo .ic i{color:#fff;font-size:28px}
+.auth-logo h1{font-size:24px;font-weight:700;color:var(--text)}
+.auth-logo p{font-size:13px;color:var(--muted);margin-top:4px}
+.auth-err{background:#FEF2F2;color:#991B1B;padding:10px 14px;border-radius:8px;font-size:13px;margin-bottom:14px;border:1px solid #FECACA;display:none}
+.fld{margin-bottom:14px}
+.fld label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-bottom:5px;text-transform:uppercase;letter-spacing:.4px}
+.fld input{width:100%;padding:10px 14px;border:1.5px solid var(--border);border-radius:8px;font-size:14px;color:var(--text);transition:.2s}
+.fld input:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(37,99,235,.1)}
+.auth-btn{width:100%;padding:12px;background:var(--blue);color:#fff;border:none;border-radius:8px;font-size:15px;font-weight:600;cursor:pointer;margin-top:4px;transition:.2s}
+.auth-btn:hover{background:#1d4ed8}
+.auth-modes{margin-top:18px;padding:14px;background:#F8FAFC;border-radius:10px;border:1px solid var(--border)}
+.auth-modes p{font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px}
+.mode-item{display:flex;align-items:center;gap:10px;font-size:13px;margin-bottom:6px}
+.mode-ic{width:28px;height:28px;border-radius:7px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.sync-bar{background:#0F172A;color:rgba(255,255,255,.7);padding:8px 20px;font-size:12px;display:flex;align-items:center;gap:8px;position:fixed;bottom:0;left:0;right:0;z-index:100;display:none}
+.sync-dot{width:8px;height:8px;border-radius:50%;background:#10B981;flex-shrink:0}
+.sync-dot.pulse{animation:pulse 1.5s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+
+/* ===== LAYOUT ===== */
+#app{display:none;height:100vh;flex-direction:row}
+.sidebar{width:245px;background:var(--nav);display:flex;flex-direction:column;flex-shrink:0;overflow-y:auto}
+.s-logo{padding:18px 16px;display:flex;align-items:center;gap:12px;border-bottom:1px solid rgba(255,255,255,.08)}
+.s-logo .ic{width:36px;height:36px;background:var(--blue);border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.s-logo .ic i{color:#fff;font-size:18px}
+.s-logo h2{color:#fff;font-size:16px;font-weight:700}
+.s-logo span{color:rgba(255,255,255,.35);font-size:11px}
+.s-nav{padding:10px 8px;flex:1}
+.s-sec{margin-bottom:18px}
+.s-sec-t{font-size:10px;font-weight:600;color:rgba(255,255,255,.28);text-transform:uppercase;letter-spacing:.8px;padding:0 8px;margin-bottom:5px}
+.nav-it{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:8px;cursor:pointer;transition:.2s;margin-bottom:2px;color:rgba(255,255,255,.58);font-size:13.5px}
+.nav-it:hover{background:var(--nav2);color:rgba(255,255,255,.9)}
+.nav-it.active{background:var(--blue);color:#fff}
+.nav-it i{width:18px;font-size:15px;flex-shrink:0}
+.nav-badge{margin-left:auto;background:var(--red);color:#fff;font-size:10px;font-weight:700;padding:2px 6px;border-radius:10px}
+.s-user{padding:12px 16px;border-top:1px solid rgba(255,255,255,.08);display:flex;align-items:center;gap:10px}
+.u-av{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;font-weight:700;flex-shrink:0}
+.u-name{font-size:13px;font-weight:500;color:#fff}
+.u-role{font-size:11px;color:rgba(255,255,255,.38)}
+.logout{margin-left:auto;background:none;border:none;color:rgba(255,255,255,.38);cursor:pointer;padding:4px;border-radius:4px;transition:.2s}
+.logout:hover{color:#fff}
+
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.topbar{background:var(--card);border-bottom:1px solid var(--border);padding:0 24px;height:56px;display:flex;align-items:center;gap:12px;flex-shrink:0}
+.tb-title{font-size:17px;font-weight:600}
+.tb-right{margin-left:auto;display:flex;align-items:center;gap:8px}
+.tb-btn{width:34px;height:34px;border:1px solid var(--border);border-radius:8px;background:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--muted);transition:.2s;font-size:14px}
+.tb-btn:hover{background:var(--bg)}
+.viewer-badge{background:#EFF6FF;color:#1D4ED8;font-size:12px;font-weight:600;padding:5px 14px;border-radius:20px;border:1px solid #BFDBFE;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.fb-status{font-size:12px;display:flex;align-items:center;gap:5px;opacity:0;transition:opacity .3s;white-space:nowrap}
+.page-wrap{flex:1;overflow-y:auto;padding:24px}
+.page{display:none}.page.active{display:block}
+
+/* ===== COMPONENTS ===== */
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:24px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:24px}
+.g2l{display:grid;grid-template-columns:2fr 1fr;gap:16px;margin-bottom:24px}
+.kpi{background:var(--card);border-radius:12px;padding:18px 20px;border:1px solid var(--border);box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.kpi-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.kpi-lbl{font-size:12px;color:var(--muted);font-weight:500;text-transform:uppercase;letter-spacing:.4px}
+.kpi-ic{width:34px;height:34px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px}
+.kpi-val{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;margin-bottom:4px}
+.kpi-sub{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:4px}
+.chart-card{background:var(--card);border-radius:12px;padding:20px;border:1px solid var(--border);box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.chart-card h3{font-size:14px;font-weight:600;margin-bottom:3px}
+.chart-card p{font-size:12px;color:var(--muted);margin-bottom:14px}
+.alert-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:24px}
+.al-card{background:var(--card);border-radius:12px;padding:16px;border:1px solid var(--border)}
+.al-head{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.al-dot{width:8px;height:8px;border-radius:50%}
+.al-head h4{font-size:13px;font-weight:600}
+.al-item{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;border-radius:8px;font-size:12px;margin-bottom:6px}
+.al-name{font-weight:500}
+.al-info{color:var(--muted);font-size:11px;margin-top:1px}
+.al-badge{font-size:11px;font-weight:600;padding:3px 9px;border-radius:6px;white-space:nowrap}
+.al-empty{text-align:center;padding:16px;color:var(--muted);font-size:12px}
+
+/* TABLE */
+.tcard{background:var(--card);border-radius:12px;border:1px solid var(--border);box-shadow:0 1px 3px rgba(0,0,0,.06);overflow:hidden}
+.thead2{padding:14px 20px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--border)}
+.thead2 h3{font-size:14px;font-weight:600}
+.t-acts{margin-left:auto;display:flex;gap:8px}
+.filters{padding:10px 20px;border-bottom:1px solid var(--border);display:flex;gap:10px;flex-wrap:wrap;background:var(--bg)}
+.fi{padding:7px 12px;border:1px solid var(--border);border-radius:8px;font-size:13px;color:var(--text);background:#fff;min-width:130px;transition:.2s}
+.fi:focus{outline:none;border-color:var(--blue)}
+table{width:100%;border-collapse:collapse}
+thead th{padding:10px 16px;text-align:left;font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;border-bottom:1px solid var(--border);background:var(--bg)}
+tbody tr{border-bottom:1px solid var(--border);transition:.15s}
+tbody tr:hover{background:#F8FAFC}
+tbody tr:last-child{border-bottom:none}
+tbody td{padding:10px 16px;font-size:13px}
+.empty-row td{text-align:center;padding:36px;color:var(--muted);font-size:13px}
+
+/* BADGES */
+.badge{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:6px;font-size:11px;font-weight:600}
+.badge::before{content:'';width:5px;height:5px;border-radius:50%;background:currentColor}
+.bg-green{background:#ECFDF5;color:#065F46}
+.bg-red{background:#FEF2F2;color:#991B1B}
+.bg-orange{background:#FFFBEB;color:#92400E}
+.bg-blue{background:#EFF6FF;color:#1D4ED8}
+.bg-gray{background:#F1F5F9;color:#475569}
+.bg-purple{background:#F5F3FF;color:#6D28D9}
+.bg-teal{background:#ECFEFF;color:#155E75}
+
+/* BUTTONS */
+.btn{padding:7px 14px;border-radius:8px;font-size:13px;font-weight:500;cursor:pointer;display:inline-flex;align-items:center;gap:6px;border:none;transition:.2s}
+.btn-blue{background:var(--blue);color:#fff}.btn-blue:hover{background:#1d4ed8}
+.btn-out{background:#fff;color:var(--text);border:1px solid var(--border)!important}.btn-out:hover{background:var(--bg)}
+.btn-grn{background:#ECFDF5;color:#065F46}
+.btn-rd{background:#FEF2F2;color:#991B1B}
+.sh{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px}
+.sh-l h2{font-size:18px;font-weight:700}
+.sh-l p{font-size:13px;color:var(--muted);margin-top:2px}
+
+/* BANK CARDS */
+.bank-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.bk{background:var(--card);border-radius:12px;padding:20px;border:1px solid var(--border)}
+.bk-head{display:flex;align-items:center;gap:12px;margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid var(--border)}
+.bk-av{width:42px;height:42px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;flex-shrink:0}
+.bk-name{font-size:15px;font-weight:600}
+.bk-sub{font-size:12px;color:var(--muted)}
+.bk-prod{margin-bottom:10px}
+.bk-prod-h{display:flex;justify-content:space-between;margin-bottom:4px}
+.bk-prod-n{font-size:12px;font-weight:500}
+.bk-prod-v{font-size:11px;color:var(--muted)}
+.prog{height:7px;background:#E2E8F0;border-radius:4px;overflow:hidden}
+.prog-fill{height:100%;border-radius:4px;transition:width .5s}
+.prog-g{background:var(--green)}.prog-o{background:var(--orange)}.prog-r{background:var(--red)}
+.bk-dispo{font-size:10px;color:var(--muted);margin-top:3px}
+.bk-stats{display:flex;gap:12px;margin-top:14px;padding-top:12px;border-top:1px solid var(--border)}
+.bk-stat{flex:1;text-align:center}
+.bk-stat-v{font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}
+.bk-stat-l{font-size:10px;color:var(--muted);margin-top:2px}
+.bk-alert{background:#FEF2F2;color:#991B1B;font-size:11px;font-weight:600;padding:6px 12px;border-radius:8px;margin-bottom:12px}
+
+/* MODAL */
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:500;display:none;align-items:center;justify-content:center}
+.modal-bg.open{display:flex}
+.modal{background:#fff;border-radius:14px;width:600px;max-height:88vh;overflow-y:auto;box-shadow:0 24px 64px rgba(0,0,0,.2)}
+.modal-h{padding:18px 24px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:#fff;z-index:1}
+.modal-h h3{font-size:16px;font-weight:600}
+.modal-b{padding:22px 24px}
+.modal-f{display:flex;justify-content:flex-end;gap:10px;padding:14px 24px;border-top:1px solid var(--border)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:14px}
+.row1{display:grid;grid-template-columns:1fr;gap:16px;margin-bottom:14px}
+.fg{display:flex;flex-direction:column;gap:5px}
+.fg label{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.3px}
+.fg input,.fg select,.fg textarea{padding:8px 12px;border:1.5px solid var(--border);border-radius:8px;font-size:13px;color:var(--text);background:#fff;font-family:inherit;transition:.2s}
+.fg input:focus,.fg select:focus,.fg textarea:focus{outline:none;border-color:var(--blue)}
+.fg textarea{min-height:65px;resize:vertical}
+.fsec{font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;padding-bottom:8px;border-bottom:1px solid var(--border);margin-bottom:14px;margin-top:4px}
+
+/* MONTHLY STATS */
+.m-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px}
+.m-stat{background:var(--card);border-radius:10px;padding:14px 16px;border:1px solid var(--border)}
+.m-stat-v{font-size:18px;font-weight:700;font-variant-numeric:tabular-nums}
+.m-stat-l{font-size:11px;color:var(--muted);margin-top:2px}
+
+#toast{position:fixed;bottom:24px;right:24px;background:#1E293B;color:#fff;padding:12px 20px;border-radius:10px;font-size:13px;font-weight:500;display:none;z-index:9999;box-shadow:0 4px 20px rgba(0,0,0,.3);max-width:320px;z-index:10000}
+
+@media(max-width:1024px){.g4{grid-template-columns:repeat(2,1fr)}.g2l,.g2{grid-template-columns:1fr}.bank-grid{grid-template-columns:1fr}.alert-grid{grid-template-columns:1fr}}
+@media(max-width:768px){.sidebar{width:56px}.s-logo h2,.s-logo span,.s-sec-t,.nav-it span,.u-name,.u-role,.nav-badge{display:none}.nav-it{justify-content:center}}
+</style>
+</head>
+<body>
+
+<!-- AUTH -->
+<div id="auth">
+  <div class="auth-box">
+    <div class="auth-logo">
+      <div class="ic"><i class="fas fa-chart-line"></i></div>
+      <h1>FinTrack Pro</h1>
+      <p>Plateforme Financière Industrielle · 2026</p>
+    </div>
+    <div class="auth-err" id="auth-err"></div>
+    <div class="fld"><label>Votre nom</label><input type="text" id="inp-name" placeholder="Prénom Nom" autocomplete="off"></div>
+    <div class="fld"><label>Mot de passe <span style="font-weight:400;text-transform:none;letter-spacing:0">(admin uniquement)</span></label><input type="password" id="inp-pass" placeholder="Laisser vide pour consultation"></div>
+    <button class="auth-btn" onclick="doLogin()"><i class="fas fa-sign-in-alt"></i> Connexion</button>
+    <div class="auth-modes" style="margin-top:16px">
+      <p>Modes d'accès</p>
+      <div class="mode-item"><div class="mode-ic" style="background:#FEF2F2"><i class="fas fa-edit" style="color:var(--red);font-size:13px"></i></div><div><b>Administrateur</b> — modifier les données <span style="color:var(--muted)">(mot de passe)</span></div></div>
+      <div class="mode-item" style="margin-bottom:0"><div class="mode-ic" style="background:#EFF6FF"><i class="fas fa-eye" style="color:var(--blue);font-size:13px"></i></div><div><b>Consultation</b> — lecture seule <span style="color:var(--muted)">(sans mot de passe)</span></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL -->
+<div class="modal-bg" id="modal-bg" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <div class="modal-h"><h3 id="modal-title">Ajouter</h3><button class="tb-btn" onclick="closeModal()"><i class="fas fa-times"></i></button></div>
+    <div class="modal-b" id="modal-body"></div>
+    <div class="modal-f">
+      <button class="btn btn-out" onclick="closeModal()">Annuler</button>
+      <button class="btn btn-blue" onclick="saveModal()"><i class="fas fa-save"></i> Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<!-- SYNC BAR -->
+<div class="sync-bar" id="sync-bar">
+  <div class="sync-dot" id="sync-dot"></div>
+  <span id="sync-txt">Connecté à Firebase</span>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <div class="sidebar">
+    <div class="s-logo">
+      <div class="ic"><i class="fas fa-chart-line"></i></div>
+      <div><h2>FinTrack</h2><span>Pro · 2026</span></div>
+    </div>
+    <nav class="s-nav">
+      <div class="s-sec">
+        <div class="s-sec-t">Principal</div>
+        <div class="nav-it active" onclick="showPage('dashboard',this)"><i class="fas fa-tachometer-alt"></i><span>Tableau de bord</span></div>
+      </div>
+      <div class="s-sec">
+        <div class="s-sec-t">Modules</div>
+        <div class="nav-it" onclick="showPage('imp-cli',this)"><i class="fas fa-file-invoice-dollar"></i><span>Impayés Clients</span><span class="nav-badge" id="b-cli">0</span></div>
+        <div class="nav-it" onclick="showPage('imp-fou',this)"><i class="fas fa-file-invoice"></i><span>Impayés Fournisseurs</span><span class="nav-badge" id="b-fou">0</span></div>
+        <div class="nav-it" onclick="showPage('devises',this)"><i class="fas fa-coins"></i><span>Engagements Devise</span></div>
+        <div class="nav-it" onclick="showPage('mensuels',this)"><i class="fas fa-calendar-alt"></i><span>Engagements Mensuels</span></div>
+        <div class="nav-it" onclick="showPage('lignes',this)"><i class="fas fa-university"></i><span>Lignes Bancaires</span></div>
+      </div>
+      <div class="s-sec">
+        <div class="s-sec-t">Autres</div>
+        <div class="nav-it" onclick="showPage('rapports',this)"><i class="fas fa-file-chart-pie"></i><span>Rapports</span></div>
+        <div class="nav-it" id="nav-admin" onclick="showPage('admin',this)"><i class="fas fa-cog"></i><span>Administration</span></div>
+      </div>
+    </nav>
+    <div class="s-user">
+      <div class="u-av" id="u-av">?</div>
+      <div><div class="u-name" id="u-name">–</div><div class="u-role" id="u-role">–</div></div>
+      <button class="logout" onclick="doLogout()" title="Déconnexion"><i class="fas fa-sign-out-alt"></i></button>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="topbar">
+      <div class="tb-title" id="tb-title">Tableau de bord</div>
+      <div class="tb-right">
+        <div id="fb-status" class="fb-status"><i id="fb-ico" class="fas fa-circle" style="font-size:8px"></i><span id="fb-txt"></span></div>
+        <button class="tb-btn" title="Exporter JSON" onclick="exportJSON()"><i class="fas fa-download"></i></button>
+        <button class="tb-btn" title="Importer JSON" onclick="importJSON()"><i class="fas fa-upload"></i></button>
+        <button class="tb-btn" title="Réinitialiser" onclick="resetData()" style="color:var(--red)"><i class="fas fa-trash-restore"></i></button>
+      </div>
+    </div>
+
+    <div class="page-wrap">
+
+      <!-- DASHBOARD -->
+      <div class="page active" id="page-dashboard">
+        <div class="g4">
+          <div class="kpi"><div class="kpi-h"><span class="kpi-lbl">Impayés Clients</span><div class="kpi-ic" style="background:#FEF2F2"><i class="fas fa-file-invoice" style="color:var(--red)"></i></div></div><div class="kpi-val" id="d-cli-val" style="color:var(--red)">–</div><div class="kpi-sub" id="d-cli-sub"></div></div>
+          <div class="kpi"><div class="kpi-h"><span class="kpi-lbl">Impayés Fournisseurs</span><div class="kpi-ic" style="background:#ECFEFF"><i class="fas fa-file-invoice" style="color:var(--teal)"></i></div></div><div class="kpi-val" id="d-fou-val" style="color:var(--teal)">–</div><div class="kpi-sub" id="d-fou-sub"></div></div>
+          <div class="kpi"><div class="kpi-h"><span class="kpi-lbl">Engagements Devise</span><div class="kpi-ic" style="background:#F5F3FF"><i class="fas fa-coins" style="color:var(--purple)"></i></div></div><div class="kpi-val" id="d-dev-val" style="color:var(--purple)">–</div><div class="kpi-sub" id="d-dev-sub"></div></div>
+          <div class="kpi"><div class="kpi-h"><span class="kpi-lbl">Lignes Bancaires</span><div class="kpi-ic" style="background:#FFFBEB"><i class="fas fa-university" style="color:var(--orange)"></i></div></div><div class="kpi-val" id="d-lig-val" style="color:var(--orange)">–</div><div class="kpi-sub" id="d-lig-sub"></div></div>
+        </div>
+        <div class="alert-grid">
+          <div class="al-card"><div class="al-head"><div class="al-dot" style="background:var(--red)"></div><h4>Échéances &lt; 7 jours</h4></div><div id="al-7"></div></div>
+          <div class="al-card"><div class="al-head"><div class="al-dot" style="background:var(--orange)"></div><h4>Échéances 7–15 jours</h4></div><div id="al-15"></div></div>
+          <div class="al-card"><div class="al-head"><div class="al-dot" style="background:var(--blue)"></div><h4>Lignes > 80%</h4></div><div id="al-lig"></div></div>
+        </div>
+        <div class="g2l">
+          <div class="chart-card"><h3>Évolution des impayés</h3><p>Clients et fournisseurs par mois (TND)</p><div style="position:relative;height:220px"><canvas id="ch-imp"></canvas></div></div>
+          <div class="chart-card"><h3>Utilisation bancaire</h3><p>Répartition par banque</p><div style="position:relative;height:220px"><canvas id="ch-pie"></canvas></div></div>
+        </div>
+        <div class="g2">
+          <div class="chart-card"><h3>Engagements devise</h3><p>EUR et USD convertis en TND</p><div style="position:relative;height:200px"><canvas id="ch-dev"></canvas></div></div>
+          <div class="chart-card"><h3>Règlements par banque</h3><p>Engagements mensuels (KTND)</p><div style="position:relative;height:200px"><canvas id="ch-bank"></canvas></div></div>
+        </div>
+      </div>
+
+      <!-- IMPAYES CLIENTS -->
+      <div class="page" id="page-imp-cli">
+        <div class="sh"><div class="sh-l"><h2>Impayés Clients</h2><p>Règlements clients en attente — 2026</p></div><button class="btn btn-blue admin-only" onclick="openModal('imp-cli')"><i class="fas fa-plus"></i> Nouvel impayé</button></div>
+        <div class="tcard">
+          <div class="thead2"><h3>Liste des impayés clients</h3><div class="t-acts admin-only"><button class="btn btn-grn" onclick="notif('Export Excel ✓')"><i class="fas fa-file-excel"></i> Excel</button><button class="btn btn-rd" onclick="notif('Export PDF ✓')"><i class="fas fa-file-pdf"></i> PDF</button></div></div>
+          <div class="filters">
+            <input class="fi" placeholder="🔍 Client..." id="f-cli-n" oninput="renderImpCli()">
+            <select class="fi" id="f-cli-m" onchange="renderImpCli()"><option value="">Tous modes</option><option>Chèque</option><option>Traite</option><option>Virement</option><option>Effet</option></select>
+            <select class="fi" id="f-cli-s" onchange="renderImpCli()"><option value="">Tous statuts</option><option>À échoir</option><option>Échu</option><option>En retard</option><option>Régularisé</option></select>
+            <select class="fi" id="f-cli-b" onchange="renderImpCli()"><option value="">Toutes banques</option></select>
+            <input class="fi" type="month" id="f-cli-mo" onchange="renderImpCli()" style="width:140px">
+          </div>
+          <div style="overflow-x:auto"><table><thead><tr><th>Client</th><th>Réf.</th><th>Mode</th><th>N° Règlement</th><th>Émission</th><th>Échéance</th><th>Montant TND</th><th>Banque</th><th>Retard</th><th>Statut</th><th>Actions</th></tr></thead><tbody id="tb-cli"></tbody></table></div>
+        </div>
+      </div>
+
+      <!-- IMPAYES FOURNISSEURS -->
+      <div class="page" id="page-imp-fou">
+        <div class="sh"><div class="sh-l"><h2>Impayés Fournisseurs</h2><p>Règlements fournisseurs en attente — 2026</p></div><button class="btn btn-blue admin-only" onclick="openModal('imp-fou')"><i class="fas fa-plus"></i> Nouvel impayé</button></div>
+        <div class="g3">
+          <div class="kpi"><div class="kpi-h"><span class="kpi-lbl">Total actifs</span><div class="kpi-ic" style="background:#ECFEFF"><i class="fas fa-file-invoice" style="color:var(--teal)"></i></div></div><div class="kpi-val" id="kf-tot" style="color:var(--teal)">–</div><div class="kpi-sub">Hors régularisés</div></div>
+          <div class="kpi"><div class="kpi-h"><span class="kpi-lbl">En retard</span><div class="kpi-ic" style="background:#FEF2F2"><i class="fas fa-exclamation-circle" style="color:var(--red)"></i></div></div><div class="kpi-val" id="kf-ret" style="color:var(--red)">–</div><div class="kpi-sub">Action requise</div></div>
+          <div class="kpi"><div class="kpi-h"><span class="kpi-lbl">À échoir 30j</span><div class="kpi-ic" style="background:#FFFBEB"><i class="fas fa-clock" style="color:var(--orange)"></i></div></div><div class="kpi-val" id="kf-ech" style="color:var(--orange)">–</div><div class="kpi-sub">Prochaines échéances</div></div>
+        </div>
+        <div class="tcard">
+          <div class="thead2"><h3>Liste des impayés fournisseurs</h3><div class="t-acts admin-only"><button class="btn btn-grn" onclick="notif('Export Excel ✓')"><i class="fas fa-file-excel"></i> Excel</button><button class="btn btn-rd" onclick="notif('Export PDF ✓')"><i class="fas fa-file-pdf"></i> PDF</button></div></div>
+          <div class="filters">
+            <input class="fi" placeholder="🔍 Fournisseur..." id="f-fou-n" oninput="renderImpFou()">
+            <select class="fi" id="f-fou-m" onchange="renderImpFou()"><option value="">Tous modes</option><option>Chèque</option><option>Traite</option><option>Virement</option><option>Effet</option></select>
+            <select class="fi" id="f-fou-s" onchange="renderImpFou()"><option value="">Tous statuts</option><option>À échoir</option><option>Échu</option><option>En retard</option><option>Régularisé</option></select>
+            <select class="fi" id="f-fou-b" onchange="renderImpFou()"><option value="">Toutes banques</option></select>
+            <input class="fi" type="month" id="f-fou-mo" onchange="renderImpFou()" style="width:140px">
+          </div>
+          <div style="overflow-x:auto"><table><thead><tr><th>Fournisseur</th><th>Réf.</th><th>Mode</th><th>N° Règlement</th><th>Émission</th><th>Échéance</th><th>Montant TND</th><th>Banque</th><th>Retard</th><th>Statut</th><th>Actions</th></tr></thead><tbody id="tb-fou"></tbody></table></div>
+        </div>
+      </div>
+
+      <!-- DEVISES -->
+      <div class="page" id="page-devises">
+        <div class="sh"><div class="sh-l"><h2>Engagements en Devise</h2><p>Financement fournisseurs EUR/USD — 2026</p></div><button class="btn btn-blue admin-only" onclick="openModal('devise')"><i class="fas fa-plus"></i> Nouvel engagement</button></div>
+        <div class="g3">
+          <div class="kpi"><div class="kpi-h"><span class="kpi-lbl">Total EUR</span><div class="kpi-ic" style="background:#F5F3FF"><span style="font-size:18px;color:var(--purple);font-weight:700">€</span></div></div><div class="kpi-val" id="kd-eur" style="color:var(--purple)">–</div><div class="kpi-sub">Engagements actifs</div></div>
+          <div class="kpi"><div class="kpi-h"><span class="kpi-lbl">Total USD</span><div class="kpi-ic" style="background:#ECFDF5"><span style="font-size:18px;color:var(--green);font-weight:700">$</span></div></div><div class="kpi-val" id="kd-usd" style="color:var(--green)">–</div><div class="kpi-sub">Engagements actifs</div></div>
+          <div class="kpi"><div class="kpi-h"><span class="kpi-lbl">Total TND</span><div class="kpi-ic" style="background:#EFF6FF"><i class="fas fa-wallet" style="color:var(--blue)"></i></div></div><div class="kpi-val" id="kd-tnd" style="color:var(--blue)">–</div><div class="kpi-sub">Conversion totale</div></div>
+        </div>
+        <div class="tcard">
+          <div class="thead2"><h3>Engagements fournisseurs en devise</h3><div class="t-acts admin-only"><button class="btn btn-grn" onclick="notif('Export Excel ✓')"><i class="fas fa-file-excel"></i> Excel</button><button class="btn btn-rd" onclick="notif('Export PDF ✓')"><i class="fas fa-file-pdf"></i> PDF</button></div></div>
+          <div class="filters">
+            <input class="fi" placeholder="🔍 Fournisseur..." id="f-dev-n" oninput="renderDev()">
+            <select class="fi" id="f-dev-d" onchange="renderDev()"><option value="">Toutes devises</option><option>EUR</option><option>USD</option></select>
+            <select class="fi" id="f-dev-s" onchange="renderDev()"><option value="">Tous statuts</option><option>En cours</option><option>Soldé</option><option>Partiellement réglé</option></select>
+            <select class="fi" id="f-dev-b" onchange="renderDev()"><option value="">Toutes banques</option></select>
+          </div>
+          <div style="overflow-x:auto"><table><thead><tr><th>Fournisseur</th><th>Date</th><th>Devise</th><th>Montant Devise</th><th>Taux</th><th>Montant TND</th><th>Banque</th><th>N° Dossier</th><th>Statut</th><th>Actions</th></tr></thead><tbody id="tb-dev"></tbody></table></div>
+        </div>
+      </div>
+
+      <!-- MENSUELS -->
+      <div class="page" id="page-mensuels">
+        <div class="sh"><div class="sh-l"><h2>Engagements Mensuels par Banque</h2><p>Règlements fournisseurs — 2026</p></div><button class="btn btn-blue admin-only" onclick="openModal('mensuel')"><i class="fas fa-plus"></i> Ajouter règlement</button></div>
+        <div class="m-stats" id="m-stats"></div>
+        <div class="g2">
+          <div class="chart-card"><h3>Histogramme mensuel 2026</h3><p>Règlements par mois</p><div style="position:relative;height:220px"><canvas id="ch-men"></canvas></div></div>
+          <div class="chart-card"><h3>Classement par banque</h3><p>Volume total des règlements</p><div style="position:relative;height:220px"><canvas id="ch-rank"></canvas></div></div>
+        </div>
+        <div class="tcard">
+          <div class="thead2"><h3>Détail des règlements</h3><div class="t-acts admin-only"><button class="btn btn-grn" onclick="notif('Export Excel ✓')"><i class="fas fa-file-excel"></i> Excel</button><button class="btn btn-rd" onclick="notif('Export PDF ✓')"><i class="fas fa-file-pdf"></i> PDF</button></div></div>
+          <div class="filters">
+            <select class="fi" id="f-men-mo" onchange="renderMen()"><option value="">Tous les mois</option><option>Janvier</option><option>Février</option><option>Mars</option><option>Avril</option><option>Mai</option><option>Juin</option><option>Juillet</option><option>Août</option><option>Septembre</option><option>Octobre</option><option>Novembre</option><option>Décembre</option></select>
+            <select class="fi" id="f-men-b" onchange="renderMen()"><option value="">Toutes banques</option></select>
+            <input class="fi" placeholder="🔍 Fournisseur..." id="f-men-n" oninput="renderMen()">
+          </div>
+          <div style="overflow-x:auto"><table><thead><tr><th>Mois</th><th>Banque</th><th>Fournisseur</th><th>Mode</th><th>N° Règlement</th><th>Date</th><th>Devise</th><th>Montant TND</th><th>Actions</th></tr></thead><tbody id="tb-men"></tbody></table></div>
+        </div>
+      </div>
+
+      <!-- LIGNES BANCAIRES -->
+      <div class="page" id="page-lignes">
+        <div class="sh"><div class="sh-l"><h2>Lignes Bancaires</h2><p>Concours et disponibilités — 2026</p></div><button class="btn btn-blue admin-only" onclick="openAddBank()"><i class="fas fa-plus"></i> Ajouter banque</button></div>
+        <div class="g4" id="lig-kpi"></div>
+        <div class="bank-grid" id="bank-grid"></div>
+      </div>
+
+      <!-- RAPPORTS -->
+      <div class="page" id="page-rapports">
+        <div class="sh"><div class="sh-l"><h2>Rapports Financiers</h2><p>Génération automatique — 2026</p></div></div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px">
+          <div class="chart-card" style="text-align:center"><div style="font-size:36px;margin-bottom:10px">📊</div><h3 style="margin-bottom:6px">Impayés Clients</h3><p>État consolidé par période et banque</p><div style="display:flex;gap:8px;justify-content:center;margin-top:14px"><button class="btn btn-grn" onclick="notif('Excel ✓')"><i class="fas fa-file-excel"></i> Excel</button><button class="btn btn-rd" onclick="notif('PDF ✓')"><i class="fas fa-file-pdf"></i> PDF</button></div></div>
+          <div class="chart-card" style="text-align:center"><div style="font-size:36px;margin-bottom:10px">🧾</div><h3 style="margin-bottom:6px">Impayés Fournisseurs</h3><p>État des impayés avec statuts et retards</p><div style="display:flex;gap:8px;justify-content:center;margin-top:14px"><button class="btn btn-grn" onclick="notif('Excel ✓')"><i class="fas fa-file-excel"></i> Excel</button><button class="btn btn-rd" onclick="notif('PDF ✓')"><i class="fas fa-file-pdf"></i> PDF</button></div></div>
+          <div class="chart-card" style="text-align:center"><div style="font-size:36px;margin-bottom:10px">💱</div><h3 style="margin-bottom:6px">Engagements Devise</h3><p>EUR/USD avec conversion TND</p><div style="display:flex;gap:8px;justify-content:center;margin-top:14px"><button class="btn btn-grn" onclick="notif('Excel ✓')"><i class="fas fa-file-excel"></i> Excel</button><button class="btn btn-rd" onclick="notif('PDF ✓')"><i class="fas fa-file-pdf"></i> PDF</button></div></div>
+          <div class="chart-card" style="text-align:center"><div style="font-size:36px;margin-bottom:10px">🏦</div><h3 style="margin-bottom:6px">Rapport Bancaire</h3><p>Utilisation des lignes par banque</p><div style="display:flex;gap:8px;justify-content:center;margin-top:14px"><button class="btn btn-grn" onclick="notif('Excel ✓')"><i class="fas fa-file-excel"></i> Excel</button><button class="btn btn-rd" onclick="notif('PDF ✓')"><i class="fas fa-file-pdf"></i> PDF</button></div></div>
+          <div class="chart-card" style="text-align:center"><div style="font-size:36px;margin-bottom:10px">📋</div><h3 style="margin-bottom:6px">Rapport Direction</h3><p>Synthèse exécutive Direction Générale</p><div style="display:flex;gap:8px;justify-content:center;margin-top:14px"><button class="btn btn-rd" onclick="notif('PDF Direction ✓')"><i class="fas fa-file-pdf"></i> PDF Direction</button></div></div>
+          <div class="chart-card" style="text-align:center"><div style="font-size:36px;margin-bottom:10px">⚠️</div><h3 style="margin-bottom:6px">Rapport Alertes</h3><p>Échéances et dépassements plafonds</p><div style="display:flex;gap:8px;justify-content:center;margin-top:14px"><button class="btn btn-rd" onclick="notif('PDF Alertes ✓')"><i class="fas fa-file-pdf"></i> PDF Alertes</button></div></div>
+        </div>
+      </div>
+
+      <!-- ADMIN -->
+      <div class="page" id="page-admin">
+        <div class="sh"><div class="sh-l"><h2>Administration</h2><p>Utilisateurs et journal d'audit</p></div><button class="btn btn-blue" onclick="openModal('user')"><i class="fas fa-user-plus"></i> Ajouter</button></div>
+        <div class="tcard" style="margin-bottom:20px">
+          <div class="thead2"><h3>Utilisateurs</h3></div>
+          <div style="overflow-x:auto"><table><thead><tr><th>Nom</th><th>Email</th><th>Profil</th><th>Dernier accès</th><th>Statut</th><th>Actions</th></tr></thead><tbody id="tb-usr"></tbody></table></div>
+        </div>
+        <div class="tcard">
+          <div class="thead2"><h3>Journal d'audit</h3></div>
+          <div style="overflow-x:auto"><table><thead><tr><th>Date/Heure</th><th>Utilisateur</th><th>Action</th><th>Module</th><th>Détails</th></tr></thead><tbody id="tb-aud"></tbody></table></div>
+        </div>
+      </div>
+
+    </div><!-- page-wrap -->
+  </div><!-- main -->
+</div><!-- app -->
+
+<div id="toast"></div>
+
+<script>
+// ============================================================
+// FIREBASE CONFIG
+// ============================================================
+const FB_CONFIG = {
+  apiKey:"AIzaSyBT13xqeIw1ETLQvuhUnjZ9sqQPpJ0uPKw",
+  authDomain:"fintrack-pro-5a470.firebaseapp.com",
+  projectId:"fintrack-pro-5a470",
+  storageBucket:"fintrack-pro-5a470.firebasestorage.app",
+  messagingSenderId:"877928237079",
+  appId:"1:877928237079:web:6c5630d7bcef7359267452"
+};
+const ADMIN_PWD = 'fintrack2026';
+const APP_VER   = '4.0';
+
+// ============================================================
+// STATE
+// ============================================================
+let role = 'viewer'; // 'admin' | 'viewer'
+let userName = '';
+let db = null, docRef = null, unsubFb = null;
+let saving = false;
+let charts = {};
+
+let D = { impCli:[], impFou:[], devises:[], mensuels:[], lignes:[], users:[], audit:[] };
+
+// ============================================================
+// UTILS
+// ============================================================
+const fmt  = n => new Intl.NumberFormat('fr-FR').format(Math.round(n));
+const fmtD = d => { if(!d)return'–'; const p=d.split('-'); return `${p[2]}/${p[1]}/${p[0]}`; };
+const retard = d => { const v=Math.round((new Date()-new Date(d))/864e5); return v>0?v:0; };
+const now8 = () => { const n=new Date(),p=v=>String(v).padStart(2,'0'); return `${n.getFullYear()}-${p(n.getMonth()+1)}-${p(n.getDate())} ${p(n.getHours())}:${p(n.getMinutes())}`; };
+
+function notif(m){ const t=document.getElementById('toast'); t.textContent=m; t.style.display='block'; clearTimeout(window._nt); window._nt=setTimeout(()=>t.style.display='none',3000); }
+
+function badge(s){
+  const map={'À échoir':'bg-blue','Échu':'bg-orange','En retard':'bg-red','Régularisé':'bg-green','En cours':'bg-blue','Soldé':'bg-green','Partiellement réglé':'bg-orange','Actif':'bg-green','Inactif':'bg-red','Administrateur':'bg-red','Dir. Financier':'bg-blue','Dir. Général':'bg-purple','Consultation':'bg-gray'};
+  return `<span class="badge ${map[s]||'bg-gray'}">${s}</span>`;
+}
+
+function addAudit(action, module, detail){
+  D.audit.unshift({id:Date.now(), datetime:now8(), user:userName, action, module, detail});
+  if(D.audit.length>100) D.audit=D.audit.slice(0,100);
+}
+
+// ============================================================
+// BANQUES DYNAMIQUES
+// ============================================================
+function allBanques(){
+  const s=new Set();
+  D.lignes.forEach(b=>s.add(b.banque));
+  [...D.impCli,...D.impFou,...D.devises,...D.mensuels].forEach(r=>r.banque&&s.add(r.banque));
+  return [...s].sort();
+}
+function banqOpts(sel=''){
+  return allBanques().map(b=>`<option${b===sel?' selected':''}>${b}</option>`).join('');
+}
+function refreshBankSelects(){
+  const banks=allBanques();
+  const makeOpts=cur=>`<option value="">Toutes banques</option>`+banks.map(b=>`<option${b===cur?' selected':''}>${b}</option>`).join('');
+  ['f-cli-b','f-fou-b','f-dev-b','f-men-b'].forEach(id=>{
+    const el=document.getElementById(id); if(!el)return;
+    const cur=el.value; el.innerHTML=makeOpts(cur);
+  });
+}
+
+// ============================================================
+// LOCAL STORAGE
+// ============================================================
+function saveLocal(){ try{localStorage.setItem('ft_data',JSON.stringify(D));}catch(e){} }
+function loadLocal(){
+  try{
+    // Reset localStorage se nouvelle version
+    if(localStorage.getItem('ft_ver')!==APP_VER){ localStorage.removeItem('ft_data'); localStorage.setItem('ft_ver',APP_VER); return false; }
+    const s=localStorage.getItem('ft_data');
+    if(s){ const p=JSON.parse(s); Object.keys(D).forEach(k=>{ if(p[k]) D[k]=p[k]; }); return true; }
+  }catch(e){}
+  return false;
+}
+
+// ============================================================
+// FIREBASE
+// ============================================================
+function setFbStatus(state){
+  const el=document.getElementById('fb-status');
+  const ico=document.getElementById('fb-ico');
+  const txt=document.getElementById('fb-txt');
+  if(!el)return;
+  el.style.opacity='1';
+  const cfg={
+    ok:    ['#10B981','✓ Firebase connecté'],
+    sync:  ['#F59E0B','Synchronisation...'],
+    err:   ['#EF4444','Erreur connexion'],
+    local: ['#94A3B8','Mode local']
+  }[state]||['#94A3B8',''];
+  if(ico){ico.style.color=cfg[0];}
+  if(txt){txt.style.color=cfg[0]; txt.textContent=cfg[1];}
+  if(state!=='sync'){ clearTimeout(window._fbt); window._fbt=setTimeout(()=>el.style.opacity='0',4000); }
+}
+
+function initFb(cb){
+  try{
+    if(typeof firebase==='undefined'||!firebase.firestore){ setTimeout(()=>initFb(cb),300); return; }
+    if(!firebase.apps.length) firebase.initializeApp(FB_CONFIG);
+    db=firebase.firestore();
+    docRef=db.collection('fintrack').doc('data');
+    console.log('✅ Firebase OK');
+    cb();
+  }catch(e){ console.warn('Firebase err:',e.message); cb(); }
+}
+
+async function saveToFb(){
+  if(!docRef){ setFbStatus('local'); return; }
+  if(saving) return;
+  saving=true; setFbStatus('sync');
+  try{
+    await docRef.set({...D, _ts:new Date().toISOString()});
+    setFbStatus('ok');
+  }catch(e){ setFbStatus('err'); console.warn('save err:',e.message); }
+  saving=false;
+}
+
+function startRealtimeListener(){
+  if(!docRef) return;
+  if(unsubFb) unsubFb(); // stopper l'ancien
+  unsubFb = docRef.onSnapshot(snap=>{
+    if(snap.exists && !saving){
+      const d=snap.data();
+      Object.keys(D).forEach(k=>{ if(d[k]) D[k]=d[k]; });
+      saveLocal();
+      renderAll();
+      applyRole();
+      console.log('🔄 Mise à jour temps réel reçue');
+    }
+  }, err=>{ console.warn('onSnapshot err:',err.message); setFbStatus('err'); });
+  console.log('👂 Écoute temps réel activée');
+}
+
+async function loadFromFb(){
+  if(!docRef) return;
+  try{
+    const snap=await docRef.get();
+    if(snap.exists){
+      const d=snap.data();
+      Object.keys(D).forEach(k=>{ if(d[k]) D[k]=d[k]; });
+      saveLocal();
+    }
+  }catch(e){ console.warn('load err:',e.message); }
+}
+
+async function saveData(){
+  saveLocal();
+  await saveToFb();
+}
+
+// ============================================================
+// AUTH
+// ============================================================
+function doLogin(){
+  const name=(document.getElementById('inp-name').value||'').trim();
+  const pass=(document.getElementById('inp-pass').value||'').trim();
+  const err=document.getElementById('auth-err');
+  if(!name){ err.textContent='Veuillez entrer votre nom.'; err.style.display='block'; return; }
+  if(pass&&pass!==ADMIN_PWD){ err.textContent='Mot de passe incorrect.'; err.style.display='block'; document.getElementById('inp-pass').value=''; return; }
+  err.style.display='none';
+  role=pass===ADMIN_PWD?'admin':'viewer';
+  userName=name;
+  const ini=name.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
+  document.getElementById('u-av').textContent=ini;
+  document.getElementById('u-av').style.background=role==='admin'?'#EF4444':'#2563EB';
+  document.getElementById('u-name').textContent=name;
+  document.getElementById('u-role').textContent=role==='admin'?'Administrateur':'Consultation';
+  document.getElementById('nav-admin').style.display=role==='admin'?'flex':'none';
+  document.getElementById('auth').style.display='none';
+  document.getElementById('app').style.display='flex';
+  // Charger données locales immédiatement
+  loadLocal();
+  initCharts();
+  renderAll();
+  applyRole();
+  // Puis Firebase en arrière-plan
+  initFb(async()=>{
+    await loadFromFb();
+    renderAll();
+    applyRole();
+    startRealtimeListener();
+    setFbStatus('ok');
+  });
+}
+
+function doLogout(){
+  if(unsubFb){ unsubFb(); unsubFb=null; }
+  document.getElementById('auth').style.display='flex';
+  document.getElementById('app').style.display='none';
+  document.getElementById('inp-name').value='';
+  document.getElementById('inp-pass').value='';
+  Object.values(charts).forEach(c=>{try{c.destroy();}catch(e){}});
+  charts={};
+}
+
+// ============================================================
+// ROLE — MASQUER BOUTONS ADMIN
+// ============================================================
+function applyRole(){
+  const isViewer=role==='viewer';
+  document.querySelectorAll('.admin-only').forEach(el=>el.style.display=isViewer?'none':'');
+  // Boutons topbar
+  ['exportJSON','importJSON','resetData'].forEach(fn=>{
+    document.querySelectorAll(`[onclick="${fn}()"]`).forEach(el=>el.style.display=isViewer?'none':'');
+  });
+  // Badge consultant
+  let vb=document.getElementById('viewer-badge');
+  if(isViewer&&!vb){
+    vb=document.createElement('div'); vb.id='viewer-badge'; vb.className='viewer-badge';
+    vb.innerHTML='<i class="fas fa-eye"></i> Mode consultation';
+    document.querySelector('.tb-right').prepend(vb);
+  } else if(!isViewer&&vb){ vb.remove(); }
+}
+
+// ============================================================
+// NAVIGATION
+// ============================================================
+const PAGE_TITLES = {dashboard:'Tableau de bord','imp-cli':'Impayés Clients','imp-fou':'Impayés Fournisseurs',devises:'Engagements en Devise',mensuels:'Engagements Mensuels',lignes:'Lignes Bancaires',rapports:'Rapports Financiers',admin:'Administration'};
+
+function showPage(id,el){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-it').forEach(n=>n.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  if(el)el.classList.add('active');
+  document.getElementById('tb-title').textContent=PAGE_TITLES[id]||id;
+  refreshBankSelects();
+  if(id==='dashboard')renderDashboard();
+  if(id==='imp-cli')renderImpCli();
+  if(id==='imp-fou'){renderImpFou();renderFouKPI();}
+  if(id==='devises'){renderDev();renderDevKPI();}
+  if(id==='mensuels'){renderMen();renderMenCharts();}
+  if(id==='lignes')renderLignes();
+  if(id==='admin')renderAdmin();
+  applyRole();
+}
+
+// ============================================================
+// CHARTS
+// ============================================================
+function mkChart(id,type,data,opts){
+  const c=document.getElementById(id); if(!c)return;
+  if(charts[id])try{charts[id].destroy();}catch(e){}
+  charts[id]=new Chart(c.getContext('2d'),{type,data,options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},...opts}});
+}
+
+function initCharts(){
+  const gridColor='#F1F5F9';
+  mkChart('ch-imp','line',
+    {labels:['Jan','Fév','Mar','Avr','Mai','Jun','Jul','Aoû','Sep','Oct','Nov','Déc'],datasets:[
+      {label:'Clients',data:Array(12).fill(0),borderColor:'#EF4444',backgroundColor:'rgba(239,68,68,.07)',tension:.4,fill:true,borderWidth:2,pointRadius:3},
+      {label:'Fournisseurs',data:Array(12).fill(0),borderColor:'#0891B2',backgroundColor:'rgba(8,145,178,.07)',tension:.4,fill:true,borderWidth:2,pointRadius:3}
+    ]},
+    {plugins:{legend:{display:true,labels:{font:{size:11},boxWidth:12}}},scales:{y:{ticks:{callback:v=>(v/1000).toFixed(0)+'K',font:{size:11}},grid:{color:gridColor}},x:{ticks:{font:{size:11}},grid:{display:false}}}}
+  );
+  mkChart('ch-pie','doughnut',{labels:[],datasets:[{data:[],backgroundColor:[],borderWidth:2,borderColor:'#fff'}]},{plugins:{legend:{display:true,position:'bottom',labels:{font:{size:11},boxWidth:12,padding:10}}},cutout:'60%'});
+  mkChart('ch-dev','bar',{labels:['Jan','Fév','Mar','Avr','Mai','Jun','Jul','Aoû','Sep','Oct','Nov','Déc'],datasets:[{label:'EUR',data:Array(12).fill(0),backgroundColor:'rgba(139,92,246,.75)',borderRadius:4},{label:'USD',data:Array(12).fill(0),backgroundColor:'rgba(16,185,129,.75)',borderRadius:4}]},{plugins:{legend:{display:true,labels:{font:{size:11},boxWidth:12}}},scales:{x:{ticks:{font:{size:11}},grid:{display:false}},y:{ticks:{callback:v=>(v/1000).toFixed(0)+'K',font:{size:11}},grid:{color:gridColor}}}});
+  mkChart('ch-bank','bar',{labels:[],datasets:[{data:[],backgroundColor:[],borderRadius:6}]},{scales:{x:{ticks:{font:{size:11}},grid:{display:false}},y:{ticks:{callback:v=>v+'K',font:{size:11}},grid:{color:gridColor}}}});
+}
+
+function updateCharts(){
+  const COLORS=['#2563EB','#10B981','#8B5CF6','#F59E0B','#EF4444','#0891B2','#DB2777'];
+  // Impayés par mois
+  const cli12=Array(12).fill(0), fou12=Array(12).fill(0);
+  D.impCli.filter(r=>r.statut!=='Régularisé').forEach(r=>{if(r.echeance){const m=+r.echeance.split('-')[1]-1;if(m>=0)cli12[m]+=r.montant;}});
+  D.impFou.filter(r=>r.statut!=='Régularisé').forEach(r=>{if(r.echeance){const m=+r.echeance.split('-')[1]-1;if(m>=0)fou12[m]+=r.montant;}});
+  if(charts['ch-imp']){charts['ch-imp'].data.datasets[0].data=cli12;charts['ch-imp'].data.datasets[1].data=fou12;charts['ch-imp'].update();}
+  // Pie banques
+  const banks=allBanques();
+  if(charts['ch-pie']){charts['ch-pie'].data.labels=banks;charts['ch-pie'].data.datasets[0].data=banks.map(b=>D.lignes.find(l=>l.banque===b)?.produits.reduce((s,p)=>s+p.used,0)||0);charts['ch-pie'].data.datasets[0].backgroundColor=banks.map((_,i)=>COLORS[i%COLORS.length]);charts['ch-pie'].update();}
+  // Devises par mois
+  const eur12=Array(12).fill(0),usd12=Array(12).fill(0);
+  D.devises.filter(r=>r.statut!=='Soldé').forEach(r=>{if(r.date){const m=+r.date.split('-')[1]-1;if(m>=0){if(r.devise==='EUR')eur12[m]+=r.montant*r.taux;else usd12[m]+=r.montant*r.taux;}}});
+  if(charts['ch-dev']){charts['ch-dev'].data.datasets[0].data=eur12;charts['ch-dev'].data.datasets[1].data=usd12;charts['ch-dev'].update();}
+  // Règlements par banque
+  const bWithData=banks.filter(b=>D.mensuels.some(r=>r.banque===b));
+  if(charts['ch-bank']){charts['ch-bank'].data.labels=bWithData;charts['ch-bank'].data.datasets[0].data=bWithData.map(b=>Math.round(D.mensuels.filter(r=>r.banque===b).reduce((s,r)=>s+r.montantTND,0)/1000));charts['ch-bank'].data.datasets[0].backgroundColor=bWithData.map((_,i)=>COLORS[i%COLORS.length]);charts['ch-bank'].update();}
+}
+
+// ============================================================
+// DASHBOARD
+// ============================================================
+function renderDashboard(){
+  const now=new Date();
+  // KPIs
+  const cliA=D.impCli.filter(r=>r.statut!=='Régularisé');
+  const fouA=D.impFou.filter(r=>r.statut!=='Régularisé');
+  const devA=D.devises.filter(r=>r.statut!=='Soldé');
+  const totAuth=D.lignes.reduce((s,b)=>s+b.produits.reduce((ss,p)=>ss+p.auth,0),0);
+  const totUsed=D.lignes.reduce((s,b)=>s+b.produits.reduce((ss,p)=>ss+p.used,0),0);
+  const pct=totAuth>0?Math.round(totUsed/totAuth*100):0;
+  const retCli=cliA.filter(r=>r.statut==='En retard'||r.statut==='Échu').length;
+  const retFou=fouA.filter(r=>r.statut==='En retard'||r.statut==='Échu').length;
+  const alert80=D.lignes.filter(b=>{const a=b.produits.reduce((s,p)=>s+p.auth,0),u=b.produits.reduce((s,p)=>s+p.used,0);return a>0&&Math.round(u/a*100)>=80;}).length;
+  document.getElementById('d-cli-val').textContent=fmt(cliA.reduce((s,r)=>s+r.montant,0))+' TND';
+  document.getElementById('d-cli-sub').innerHTML=retCli>0?`<i class="fas fa-exclamation-triangle" style="color:var(--red)"></i> ${retCli} en retard`:`<i class="fas fa-check-circle" style="color:var(--green)"></i> Aucun retard`;
+  document.getElementById('d-fou-val').textContent=fmt(fouA.reduce((s,r)=>s+r.montant,0))+' TND';
+  document.getElementById('d-fou-sub').innerHTML=retFou>0?`<i class="fas fa-exclamation-triangle" style="color:var(--red)"></i> ${retFou} en retard`:`<i class="fas fa-check-circle" style="color:var(--green)"></i> Aucun retard`;
+  document.getElementById('d-dev-val').textContent=fmt(devA.reduce((s,r)=>s+r.montant*r.taux,0))+' TND';
+  document.getElementById('d-dev-sub').innerHTML=devA.length+' engagement(s) actif(s)';
+  document.getElementById('d-lig-val').textContent=pct+'%';
+  document.getElementById('d-lig-sub').innerHTML=alert80>0?`<i class="fas fa-exclamation-triangle" style="color:var(--orange)"></i> ${alert80} ligne(s) > 80%`:`<i class="fas fa-check-circle" style="color:var(--green)"></i> Toutes lignes OK`;
+  // Badges sidebar
+  document.getElementById('b-cli').textContent=retCli;
+  document.getElementById('b-fou').textContent=retFou;
+  // Alertes
+  const all=[...D.impCli.filter(r=>r.statut!=='Régularisé').map(r=>({nom:r.client,info:'Client · '+r.num,date:r.echeance})),...D.impFou.filter(r=>r.statut!=='Régularisé').map(r=>({nom:r.fournisseur,info:'Fourn. · '+r.num,date:r.echeance}))];
+  const empty=`<div class="al-empty"><i class="fas fa-check-circle" style="color:var(--green)"></i> Aucune échéance</div>`;
+  const mkAl=(r,bg,bb,bc)=>{const d=Math.round((new Date(r.date)-now)/864e5);return`<div class="al-item" style="background:${bg}"><div><div class="al-name">${r.nom}</div><div class="al-info">${r.info}</div></div><span class="al-badge" style="background:${bb};color:${bc}">${d>=0?'J+'+d:'J'+d}</span></div>`;};
+  const a7=all.filter(r=>{const d=Math.round((new Date(r.date)-now)/864e5);return d>=0&&d<7;});
+  const a15=all.filter(r=>{const d=Math.round((new Date(r.date)-now)/864e5);return d>=7&&d<=15;});
+  document.getElementById('al-7').innerHTML=a7.length?a7.map(r=>mkAl(r,'#FEF2F2','#FEE2E2','#991B1B')).join(''):empty;
+  document.getElementById('al-15').innerHTML=a15.length?a15.map(r=>mkAl(r,'#FFFBEB','#FDE68A','#92400E')).join(''):empty;
+  const al80=[];D.lignes.forEach(b=>b.produits.forEach(p=>{const pct=p.auth>0?Math.round(p.used/p.auth*100):0;if(pct>=80)al80.push({nom:`${b.banque} – ${p.nom}`,info:`${fmt(p.used)}K / ${fmt(p.auth)}K KTND`,pct});}));
+  document.getElementById('al-lig').innerHTML=al80.length?al80.map(r=>`<div class="al-item" style="background:#EFF6FF"><div><div class="al-name">${r.nom}</div><div class="al-info">${r.info}</div></div><span class="al-badge" style="background:#DBEAFE;color:#1D4ED8">${r.pct}%</span></div>`).join(''):`<div class="al-empty"><i class="fas fa-check-circle" style="color:var(--green)"></i> Aucun dépassement</div>`;
+  updateCharts();
+}
+
+// ============================================================
+// IMPAYÉS — ROW HELPER
+// ============================================================
+function impRow(r,type){
+  const nom=type==='cli'?r.client:r.fournisseur;
+  const ret=retard(r.echeance);
+  const actRef=type==='cli'?'impCli':'impFou';
+  return`<tr>
+    <td><b>${nom}</b></td><td style="color:var(--muted);font-size:12px">${r.ref}</td>
+    <td><span class="badge bg-gray">${r.mode}</span></td><td>${r.num}</td>
+    <td>${fmtD(r.emission)}</td><td>${fmtD(r.echeance)}</td>
+    <td style="font-weight:600;font-variant-numeric:tabular-nums">${fmt(r.montant)}</td>
+    <td><span class="badge bg-blue">${r.banque}</span></td>
+    <td>${ret>0?`<span style="color:var(--red);font-weight:600">J+${ret}</span>`:'<span style="color:var(--green)">–</span>'}</td>
+    <td>${badge(r.statut)}</td>
+    <td style="white-space:nowrap" class="admin-only">
+      <button class="btn btn-out" style="padding:4px 8px" onclick="editRow('imp-${type}',${r.id})"><i class="fas fa-edit"></i></button>
+      <button class="btn btn-out" style="padding:4px 8px;color:var(--red);margin-left:4px" onclick="delRow('${actRef}',${r.id})"><i class="fas fa-trash"></i></button>
+    </td>
+  </tr>`;
+}
+
+// CLIENTS
+function renderImpCli(list){
+  const rows=list||D.impCli;
+  const f=v=>v||'';
+  const cl=f(document.getElementById('f-cli-n')?.value).toLowerCase();
+  const mo=f(document.getElementById('f-cli-m')?.value);
+  const st=f(document.getElementById('f-cli-s')?.value);
+  const ba=f(document.getElementById('f-cli-b')?.value);
+  const mn=f(document.getElementById('f-cli-mo')?.value);
+  const filtered=rows.filter(r=>(!cl||r.client?.toLowerCase().includes(cl))&&(!mo||r.mode===mo)&&(!st||r.statut===st)&&(!ba||r.banque===ba)&&(!mn||r.echeance?.startsWith(mn)));
+  document.getElementById('tb-cli').innerHTML=filtered.length?filtered.map(r=>impRow(r,'cli')).join(''):`<tr class="empty-row"><td colspan="11"><i class="fas fa-inbox" style="margin-right:8px;opacity:.4"></i>Aucun enregistrement</td></tr>`;
+}
+
+// FOURNISSEURS
+function renderFouKPI(){
+  const a=D.impFou.filter(r=>r.statut!=='Régularisé');
+  const ret=a.filter(r=>r.statut==='En retard'||r.statut==='Échu');
+  const now=new Date();
+  const ech=a.filter(r=>{const d=new Date(r.echeance);return d>=now&&(d-now)/864e5<=30;});
+  document.getElementById('kf-tot').textContent=fmt(a.reduce((s,r)=>s+r.montant,0))+' TND';
+  document.getElementById('kf-ret').textContent=fmt(ret.reduce((s,r)=>s+r.montant,0))+' TND';
+  document.getElementById('kf-ech').textContent=fmt(ech.reduce((s,r)=>s+r.montant,0))+' TND';
+}
+function renderImpFou(list){
+  const rows=list||D.impFou;
+  const f=v=>v||'';
+  const fn=f(document.getElementById('f-fou-n')?.value).toLowerCase();
+  const mo=f(document.getElementById('f-fou-m')?.value);
+  const st=f(document.getElementById('f-fou-s')?.value);
+  const ba=f(document.getElementById('f-fou-b')?.value);
+  const mn=f(document.getElementById('f-fou-mo')?.value);
+  const filtered=rows.filter(r=>(!fn||r.fournisseur?.toLowerCase().includes(fn))&&(!mo||r.mode===mo)&&(!st||r.statut===st)&&(!ba||r.banque===ba)&&(!mn||r.echeance?.startsWith(mn)));
+  document.getElementById('tb-fou').innerHTML=filtered.length?filtered.map(r=>impRow(r,'fou')).join(''):`<tr class="empty-row"><td colspan="11"><i class="fas fa-inbox" style="margin-right:8px;opacity:.4"></i>Aucun enregistrement</td></tr>`;
+}
+
+// DEVISES
+function renderDevKPI(){
+  const a=D.devises.filter(r=>r.statut!=='Soldé');
+  document.getElementById('kd-eur').textContent=fmt(a.filter(r=>r.devise==='EUR').reduce((s,r)=>s+r.montant,0))+' EUR';
+  document.getElementById('kd-usd').textContent=fmt(a.filter(r=>r.devise==='USD').reduce((s,r)=>s+r.montant,0))+' USD';
+  document.getElementById('kd-tnd').textContent=fmt(a.reduce((s,r)=>s+r.montant*r.taux,0))+' TND';
+}
+function renderDev(list){
+  const rows=list||D.devises;
+  const f=v=>v||'';
+  const fn=f(document.getElementById('f-dev-n')?.value).toLowerCase();
+  const dv=f(document.getElementById('f-dev-d')?.value);
+  const st=f(document.getElementById('f-dev-s')?.value);
+  const ba=f(document.getElementById('f-dev-b')?.value);
+  const filtered=rows.filter(r=>(!fn||r.fournisseur?.toLowerCase().includes(fn))&&(!dv||r.devise===dv)&&(!st||r.statut===st)&&(!ba||r.banque===ba));
+  document.getElementById('tb-dev').innerHTML=filtered.length?filtered.map(r=>`<tr>
+    <td><b>${r.fournisseur}</b></td><td>${fmtD(r.date)}</td>
+    <td><span class="badge ${r.devise==='EUR'?'bg-purple':'bg-green'}">${r.devise}</span></td>
+    <td style="font-variant-numeric:tabular-nums">${fmt(r.montant)}</td>
+    <td>${r.taux.toFixed(3)}</td>
+    <td style="font-weight:600;font-variant-numeric:tabular-nums">${fmt(r.montant*r.taux)} TND</td>
+    <td><span class="badge bg-blue">${r.banque}</span></td>
+    <td style="font-size:12px;color:var(--muted)">${r.dossier}</td>
+    <td>${badge(r.statut)}</td>
+    <td style="white-space:nowrap" class="admin-only">
+      <button class="btn btn-out" style="padding:4px 8px" onclick="editRow('devise',${r.id})"><i class="fas fa-edit"></i></button>
+      <button class="btn btn-out" style="padding:4px 8px;color:var(--red);margin-left:4px" onclick="delRow('devises',${r.id})"><i class="fas fa-trash"></i></button>
+    </td>
+  </tr>`).join(''):`<tr class="empty-row"><td colspan="10">Aucun enregistrement</td></tr>`;
+}
+
+// MENSUELS
+function renderMen(list){
+  const rows=list||D.mensuels;
+  const f=v=>v||'';
+  const mo=f(document.getElementById('f-men-mo')?.value);
+  const ba=f(document.getElementById('f-men-b')?.value);
+  const fn=f(document.getElementById('f-men-n')?.value).toLowerCase();
+  const filtered=rows.filter(r=>(!mo||r.mois===mo)&&(!ba||r.banque===ba)&&(!fn||r.fournisseur?.toLowerCase().includes(fn)));
+  document.getElementById('tb-men').innerHTML=filtered.length?filtered.map(r=>`<tr>
+    <td>${r.mois}</td><td><span class="badge bg-blue">${r.banque}</span></td>
+    <td>${r.fournisseur}</td><td><span class="badge bg-gray">${r.mode}</span></td>
+    <td>${r.num}</td><td>${fmtD(r.date)}</td><td>${r.devise}</td>
+    <td style="font-weight:600;font-variant-numeric:tabular-nums">${fmt(r.montantTND)} TND</td>
+    <td style="white-space:nowrap" class="admin-only">
+      <button class="btn btn-out" style="padding:4px 8px" onclick="editRow('mensuel',${r.id})"><i class="fas fa-edit"></i></button>
+      <button class="btn btn-out" style="padding:4px 8px;color:var(--red);margin-left:4px" onclick="delRow('mensuels',${r.id})"><i class="fas fa-trash"></i></button>
+    </td>
+  </tr>`).join(''):`<tr class="empty-row"><td colspan="9">Aucun enregistrement</td></tr>`;
+  // Stats
+  const totals=[{lbl:'Total général',val:fmt(D.mensuels.reduce((s,r)=>s+r.montantTND,0))+' TND',c:'#2563EB'},{lbl:'Transactions',val:D.mensuels.length,c:'#8B5CF6'},{lbl:'Banques',val:new Set(D.mensuels.map(r=>r.banque)).size,c:'#10B981'},{lbl:'Fournisseurs',val:new Set(D.mensuels.map(r=>r.fournisseur)).size,c:'#F59E0B'}];
+  document.getElementById('m-stats').innerHTML=totals.map(s=>`<div class="m-stat"><div class="m-stat-v" style="color:${s.c}">${s.val}</div><div class="m-stat-l">${s.lbl}</div></div>`).join('');
+}
+
+function renderMenCharts(){
+  const COLORS=['#2563EB','#10B981','#8B5CF6','#F59E0B','#EF4444','#0891B2'];
+  const MOIS_ORD=['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre'];
+  const months=MOIS_ORD.filter(m=>D.mensuels.some(r=>r.mois===m));
+  mkChart('ch-men','bar',{labels:months.map(m=>m.slice(0,3)),datasets:[{data:months.map(m=>D.mensuels.filter(r=>r.mois===m).reduce((s,r)=>s+r.montantTND,0)),backgroundColor:'#2563EB',borderRadius:6}]},{scales:{x:{ticks:{font:{size:11}},grid:{display:false}},y:{ticks:{callback:v=>(v/1000).toFixed(0)+'K',font:{size:11}},grid:{color:'#F1F5F9'}}}});
+  const banks=allBanques().filter(b=>D.mensuels.some(r=>r.banque===b));
+  const sorted=[...banks].map((b,i)=>({b,v:D.mensuels.filter(r=>r.banque===b).reduce((s,r)=>s+r.montantTND,0),c:COLORS[i%COLORS.length]})).sort((a,z)=>z.v-a.v);
+  mkChart('ch-rank','bar',{labels:sorted.map(s=>s.b),datasets:[{data:sorted.map(s=>s.v),backgroundColor:sorted.map(s=>s.c),borderRadius:6}]},{indexAxis:'y',scales:{x:{ticks:{callback:v=>(v/1000).toFixed(0)+'K',font:{size:11}},grid:{color:'#F1F5F9'}},y:{ticks:{font:{size:11}},grid:{display:false}}}});
+}
+
+// LIGNES
+function renderLignes(){
+  const COLORS=['#2563EB','#10B981','#8B5CF6','#F59E0B','#EF4444','#0891B2'];
+  const ta=D.lignes.reduce((s,b)=>s+b.produits.reduce((ss,p)=>ss+p.auth,0),0);
+  const tu=D.lignes.reduce((s,b)=>s+b.produits.reduce((ss,p)=>ss+p.used,0),0);
+  const pct=ta>0?Math.round(tu/ta*100):0;
+  const al=D.lignes.filter(b=>{const a=b.produits.reduce((s,p)=>s+p.auth,0),u=b.produits.reduce((s,p)=>s+p.used,0);return a>0&&Math.round(u/a*100)>=80;}).length;
+  document.getElementById('lig-kpi').innerHTML=[
+    {lbl:'Total autorisé',val:fmt(ta)+' KTND',c:'var(--green)',ic:'fas fa-check',bg:'#ECFDF5'},
+    {lbl:'Encours utilisé',val:fmt(tu)+' KTND',c:'var(--red)',ic:'fas fa-chart-pie',bg:'#FEF2F2'},
+    {lbl:'Disponible',val:fmt(ta-tu)+' KTND',c:'var(--blue)',ic:'fas fa-money-bill-wave',bg:'#EFF6FF'},
+    {lbl:'Lignes en alerte',val:al,c:'var(--orange)',ic:'fas fa-exclamation-triangle',bg:'#FFFBEB'}
+  ].map(k=>`<div class="kpi"><div class="kpi-h"><span class="kpi-lbl">${k.lbl}</span><div class="kpi-ic" style="background:${k.bg}"><i class="${k.ic}" style="color:${k.c}"></i></div></div><div class="kpi-val" style="color:${k.c}">${k.val}</div></div>`).join('');
+  document.getElementById('bank-grid').innerHTML=D.lignes.map((b,bi)=>{
+    const bta=b.produits.reduce((s,p)=>s+p.auth,0);
+    const btu=b.produits.reduce((s,p)=>s+p.used,0);
+    const bpct=bta>0?Math.round(btu/bta*100):0;
+    const prods=b.produits.map((p,pi)=>{
+      const pp=p.auth>0?Math.round(p.used/p.auth*100):0;
+      const cls=pp>=80?'prog-r':pp>=60?'prog-o':'prog-g';
+      return`<div class="bk-prod">
+        <div class="bk-prod-h"><span class="bk-prod-n">${p.nom}</span><span class="bk-prod-v">${fmt(p.used)}K / ${fmt(p.auth)}K · <b style="color:${pp>=80?'var(--red)':pp>=60?'var(--orange)':'var(--green)'}">${pp}%</b></span></div>
+        <div class="prog"><div class="prog-fill ${cls}" style="width:${pp}%"></div></div>
+        <div class="bk-dispo">Disponible : <span style="color:${(p.auth-p.used)<p.auth*.2?'var(--red)':'var(--green)'};font-weight:600">${fmt(p.auth-p.used)}K KTND</span></div>
+      </div>`;
+    }).join('');
+    return`<div class="bk">
+      <div class="bk-head">
+        <div class="bk-av" style="background:${b.color}22;color:${b.color}">${b.initials}</div>
+        <div><div class="bk-name">${b.banque}</div><div class="bk-sub">Plafond : ${fmt(bta)}K KTND</div></div>
+        <div style="margin-left:auto;display:flex;gap:6px">
+          <button class="btn btn-out admin-only" style="padding:5px 10px" onclick="editBank(${b.id})"><i class="fas fa-edit"></i></button>
+          <button class="btn btn-out admin-only" style="padding:5px 10px;color:var(--red)" onclick="delBank(${b.id},'${b.banque}')"><i class="fas fa-trash"></i></button>
+        </div>
+      </div>
+      ${bpct>=80?`<div class="bk-alert"><i class="fas fa-exclamation-triangle"></i> Utilisation globale : ${bpct}% — Seuil 80% dépassé</div>`:''}
+      ${prods}
+      <div class="bk-stats">
+        <div class="bk-stat"><div class="bk-stat-v">${fmt(bta)}K</div><div class="bk-stat-l">Autorisé</div></div>
+        <div class="bk-stat"><div class="bk-stat-v" style="color:${bpct>=80?'var(--red)':'var(--orange)'}">${fmt(btu)}K</div><div class="bk-stat-l">Utilisé</div></div>
+        <div class="bk-stat"><div class="bk-stat-v" style="color:var(--green)">${fmt(bta-btu)}K</div><div class="bk-stat-l">Disponible</div></div>
+        <div class="bk-stat"><div class="bk-stat-v" style="color:${bpct>=80?'var(--red)':'var(--orange)'}">${bpct}%</div><div class="bk-stat-l">Utilisation</div></div>
+      </div>
+    </div>`;
+  }).join('');
+  applyRole();
+}
+
+// ADMIN
+function renderAdmin(){
+  const pbadge={Administrateur:'bg-red','Dir. Financier':'bg-blue','Dir. Général':'bg-purple',Consultation:'bg-gray'};
+  document.getElementById('tb-usr').innerHTML=D.users.length?D.users.map(u=>`<tr>
+    <td><b>${u.nom}</b></td><td style="color:var(--muted)">${u.email}</td>
+    <td>${badge(u.profil)}</td>
+    <td style="font-size:12px;color:var(--muted)">${u.acces||'–'}</td>
+    <td>${badge(u.statut)}</td>
+    <td style="white-space:nowrap">
+      <button class="btn btn-out" style="padding:4px 8px" onclick="editRow('user',${u.id})"><i class="fas fa-edit"></i></button>
+      <button class="btn btn-out" style="padding:4px 8px;color:var(--red);margin-left:4px" onclick="delUser(${u.id},'${u.nom}')"><i class="fas fa-trash"></i></button>
+    </td>
+  </tr>`).join(''):`<tr class="empty-row"><td colspan="6">Aucun utilisateur</td></tr>`;
+  const abadge={CONNEXION:'bg-blue',AJOUT:'bg-green',MODIFICATION:'bg-orange',SUPPRESSION:'bg-red',EXPORT:'bg-green'};
+  document.getElementById('tb-aud').innerHTML=D.audit.length?D.audit.map(a=>`<tr>
+    <td style="font-size:12px;color:var(--muted)">${a.datetime}</td><td>${a.user}</td>
+    <td><span class="badge ${abadge[a.action]||'bg-gray'}">${a.action}</span></td>
+    <td style="font-size:12px">${a.module}</td>
+    <td style="font-size:12px;color:var(--muted)">${a.detail}</td>
+  </tr>`).join(''):`<tr class="empty-row"><td colspan="5">Aucune entrée</td></tr>`;
+}
+
+// ============================================================
+// RENDER ALL
+// ============================================================
+function renderAll(){
+  refreshBankSelects();
+  renderDashboard();
+  renderImpCli();
+  renderImpFou(); renderFouKPI();
+  renderDev(); renderDevKPI();
+  renderMen(); renderMenCharts();
+  renderLignes();
+  renderAdmin();
+}
+
+// ============================================================
+// MODAL
+// ============================================================
+let editId=null, editMod=null;
+function openModal(type,d){
+  editId=d?.id||null; editMod=type;
+  document.getElementById('modal-bg').classList.add('open');
+  document.getElementById('modal-title').textContent=editId?'Modifier enregistrement':({  'imp-cli':'Nouvel impayé client','imp-fou':'Nouvel impayé fournisseur',devise:'Nouvel engagement devise',mensuel:'Ajouter règlement mensuel',user:'Ajouter utilisateur'}[type]||'Ajouter');
+  document.getElementById('modal-body').innerHTML=getForm(type,d||{});
+}
+function closeModal(){ document.getElementById('modal-bg').classList.remove('open'); editId=null; editMod=null; }
+
+function getForm(type,d){
+  const bOpts=banqOpts(d.banque);
+  const bqSel=`<select class="fi" id="f_banque" style="width:100%">${bOpts}</select>`;
+  const modeOpts=['Chèque','Traite','Virement','Effet'].map(o=>`<option${d.mode===o?' selected':''}>${o}</option>`).join('');
+  const statImp=['À échoir','Échu','En retard','Régularisé'].map(o=>`<option${d.statut===o?' selected':''}>${o}</option>`).join('');
+  if(type==='imp-cli'||type==='imp-fou'){
+    const lbl=type==='imp-cli'?'Client':'Fournisseur';
+    const val=type==='imp-cli'?(d.client||''):(d.fournisseur||'');
+    return`<div class="row2"><div class="fg"><label>${lbl}</label><input id="f_name" value="${val}" placeholder="${lbl}"></div><div class="fg"><label>Référence</label><input id="f_ref" value="${d.ref||''}" placeholder="REF-001"></div></div>
+    <div class="row2"><div class="fg"><label>Mode</label><select id="f_mode">${modeOpts}</select></div><div class="fg"><label>N° Règlement</label><input id="f_num" value="${d.num||''}"></div></div>
+    <div class="row2"><div class="fg"><label>Date émission</label><input type="date" id="f_emission" value="${d.emission||''}"></div><div class="fg"><label>Date échéance</label><input type="date" id="f_echeance" value="${d.echeance||''}"></div></div>
+    <div class="row2"><div class="fg"><label>Montant (TND)</label><input type="number" id="f_montant" value="${d.montant||''}"></div><div class="fg"><label>Banque</label>${bqSel}</div></div>
+    <div class="row2"><div class="fg"><label>Statut</label><select id="f_statut">${statImp}</select></div></div>
+    <div class="row1"><div class="fg"><label>Commentaires</label><textarea id="f_comment">${d.commentaire||''}</textarea></div></div>`;
+  }
+  if(type==='devise'){
+    return`<div class="row2"><div class="fg"><label>Fournisseur</label><input id="f_fourn" value="${d.fournisseur||''}"></div><div class="fg"><label>Date</label><input type="date" id="f_date" value="${d.date||''}"></div></div>
+    <div class="row2"><div class="fg"><label>Devise</label><select id="f_devise" onchange="calcTND()"><option${d.devise==='EUR'?' selected':''}>EUR</option><option${d.devise==='USD'?' selected':''}>USD</option></select></div><div class="fg"><label>Montant devise</label><input type="number" id="f_montant" value="${d.montant||''}" oninput="calcTND()"></div></div>
+    <div class="row2"><div class="fg"><label>Taux de change</label><input type="number" step="0.001" id="f_taux" value="${d.taux||''}" oninput="calcTND()"></div><div class="fg"><label>Montant TND (auto)</label><input id="f_tnd" readonly style="background:#F8FAFC;color:var(--blue);font-weight:600"></div></div>
+    <div class="row2"><div class="fg"><label>Banque</label>${bqSel}</div><div class="fg"><label>N° Dossier</label><input id="f_dossier" value="${d.dossier||''}"></div></div>
+    <div class="row2"><div class="fg"><label>Statut</label><select id="f_statut_d"><option${d.statut==='En cours'?' selected':''}>En cours</option><option${d.statut==='Soldé'?' selected':''}>Soldé</option><option${d.statut==='Partiellement réglé'?' selected':''}>Partiellement réglé</option></select></div></div>`;
+  }
+  if(type==='mensuel'){
+    const MOIS=['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre'];
+    const mOpts=MOIS.map(m=>`<option${d.mois===m?' selected':''}>${m}</option>`).join('');
+    const devOpts=['TND','EUR','USD'].map(o=>`<option${d.devise===o?' selected':''}>${o}</option>`).join('');
+    const modeM=['Virement','Traite','Chèque','Effet'].map(o=>`<option${d.mode===o?' selected':''}>${o}</option>`).join('');
+    return`<div class="row2"><div class="fg"><label>Mois</label><select id="f_mois">${mOpts}</select></div><div class="fg"><label>Banque</label>${bqSel}</div></div>
+    <div class="row2"><div class="fg"><label>Fournisseur</label><input id="f_fourn" value="${d.fournisseur||''}"></div><div class="fg"><label>Mode</label><select id="f_mode">${modeM}</select></div></div>
+    <div class="row2"><div class="fg"><label>N° Règlement</label><input id="f_num" value="${d.num||''}"></div><div class="fg"><label>Date</label><input type="date" id="f_date" value="${d.date||''}"></div></div>
+    <div class="row2"><div class="fg"><label>Devise</label><select id="f_devise_m">${devOpts}</select></div><div class="fg"><label>Montant TND</label><input type="number" id="f_montant" value="${d.montantTND||''}"></div></div>`;
+  }
+  if(type==='user'){
+    const pOpts=['Administrateur','Dir. Financier','Dir. Général','Consultation'].map(o=>`<option${d.profil===o?' selected':''}>${o}</option>`).join('');
+    const sOpts=['Actif','Inactif'].map(o=>`<option${d.statut===o?' selected':''}>${o}</option>`).join('');
+    return`<div class="row2"><div class="fg"><label>Nom complet</label><input id="f_nom" value="${d.nom||''}" placeholder="Prénom Nom"></div><div class="fg"><label>Email</label><input type="email" id="f_email" value="${d.email||''}" placeholder="email@fintrack.tn"></div></div>
+    <div class="row2"><div class="fg"><label>Profil</label><select id="f_profil">${pOpts}</select></div><div class="fg"><label>Statut</label><select id="f_statut_u">${sOpts}</select></div></div>
+    <div class="row1"><div class="fg"><label>Mot de passe</label><input type="password" id="f_pass" placeholder="Laisser vide pour ne pas modifier"></div></div>`;
+  }
+  return '';
+}
+
+function calcTND(){
+  const m=parseFloat(document.getElementById('f_montant')?.value)||0;
+  const t=parseFloat(document.getElementById('f_taux')?.value)||0;
+  const el=document.getElementById('f_tnd');
+  if(el)el.value=m&&t?fmt(m*t)+' TND':'';
+}
+
+function g(id){return document.getElementById(id)?.value||'';}
+
+async function saveModal(){
+  const type=editMod;
+  if(type==='imp-cli'||type==='imp-fou'){
+    const isC=type==='imp-cli';
+    const ni={id:editId||Date.now(),ref:g('f_ref'),mode:g('f_mode'),num:g('f_num'),emission:g('f_emission'),echeance:g('f_echeance'),montant:parseFloat(g('f_montant'))||0,banque:g('f_banque'),statut:g('f_statut'),commentaire:g('f_comment')};
+    if(isC){ni.client=g('f_name');if(editId)D.impCli[D.impCli.findIndex(r=>r.id===editId)]=ni;else D.impCli.push(ni);}
+    else{ni.fournisseur=g('f_name');if(editId)D.impFou[D.impFou.findIndex(r=>r.id===editId)]=ni;else D.impFou.push(ni);}
+    addAudit(editId?'MODIFICATION':'AJOUT',isC?'Impayés Clients':'Impayés Fournisseurs',`${ni.client||ni.fournisseur} — ${fmt(ni.montant)} TND`);
+  }
+  else if(type==='devise'){
+    const m=parseFloat(g('f_montant'))||0, t=parseFloat(g('f_taux'))||0;
+    const ni={id:editId||Date.now(),fournisseur:g('f_fourn'),date:g('f_date'),devise:g('f_devise'),montant:m,taux:t,banque:g('f_banque'),dossier:g('f_dossier'),statut:g('f_statut_d')};
+    if(editId)D.devises[D.devises.findIndex(r=>r.id===editId)]=ni;else D.devises.push(ni);
+    addAudit(editId?'MODIFICATION':'AJOUT','Devises',`${ni.fournisseur} — ${fmt(ni.montant)} ${ni.devise}`);
+  }
+  else if(type==='mensuel'){
+    const ni={id:editId||Date.now(),mois:g('f_mois'),banque:g('f_banque'),fournisseur:g('f_fourn'),mode:g('f_mode'),num:g('f_num'),date:g('f_date'),devise:g('f_devise_m'),montantTND:parseFloat(g('f_montant'))||0};
+    if(editId)D.mensuels[D.mensuels.findIndex(r=>r.id===editId)]=ni;else D.mensuels.push(ni);
+    addAudit(editId?'MODIFICATION':'AJOUT','Mensuels',`${ni.fournisseur} — ${fmt(ni.montantTND)} TND`);
+  }
+  else if(type==='user'){
+    const ni={id:editId||Date.now(),nom:g('f_nom'),email:g('f_email'),profil:g('f_profil'),statut:g('f_statut_u'),acces:now8()};
+    if(editId)D.users[D.users.findIndex(u=>u.id===editId)]=ni;else D.users.push(ni);
+    addAudit(editId?'MODIFICATION':'AJOUT','Administration',`Utilisateur "${ni.nom}"`);
+    closeModal(); await saveData(); renderAdmin(); notif('Utilisateur sauvegardé ✓'); return;
+  }
+  else if(type==='bank-edit'){
+    const b=D.lignes.find(l=>l.id===editId);
+    if(b){b.produits.forEach((p,i)=>{const a=parseFloat(document.getElementById('ba_'+i)?.value);const u=parseFloat(document.getElementById('bu_'+i)?.value);if(!isNaN(a)&&a>=0)p.auth=a;if(!isNaN(u)&&u>=0)p.used=Math.min(u,p.auth);});}
+    addAudit('MODIFICATION','Lignes Bancaires',`Plafonds ${b?.banque} mis à jour`);
+  }
+  else if(type==='bank-new'){
+    const name=(g('f_bname')||'Nouvelle Banque').trim();
+    const color=document.getElementById('f_bcolor')?.value||'#6366F1';
+    const ini=name.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
+    const PRODS=['Découvert','Escompte','FED','Financement Stocks','Fin. Droits Douane'];
+    const produits=PRODS.map((nom,i)=>({nom,auth:parseFloat(document.getElementById('na_'+i)?.value)||500,used:parseFloat(document.getElementById('nu_'+i)?.value)||0}));
+    D.lignes.push({id:Date.now(),banque:name,color,initials:ini,produits});
+    addAudit('AJOUT','Lignes Bancaires',`Nouvelle banque "${name}"`);
+  }
+  closeModal();
+  await saveData();
+  renderAll();
+  applyRole();
+  notif('Enregistrement sauvegardé ✓');
+}
+
+function editRow(type,id){
+  let item;
+  if(type==='imp-cli') item=D.impCli.find(r=>r.id===id);
+  else if(type==='imp-fou') item=D.impFou.find(r=>r.id===id);
+  else if(type==='devise') item=D.devises.find(r=>r.id===id);
+  else if(type==='mensuel') item=D.mensuels.find(r=>r.id===id);
+  else if(type==='user') item=D.users.find(r=>r.id===id);
+  if(!item)return;
+  openModal(type,item);
+}
+
+function editBank(id){
+  const b=D.lignes.find(l=>l.id===id); if(!b)return;
+  editId=id; editMod='bank-edit';
+  document.getElementById('modal-bg').classList.add('open');
+  document.getElementById('modal-title').textContent='Modifier lignes — '+b.banque;
+  document.getElementById('modal-body').innerHTML=`<div style="margin-bottom:14px;font-size:15px;font-weight:600;display:flex;align-items:center;gap:10px"><div style="width:36px;height:36px;border-radius:8px;background:${b.color}22;color:${b.color};display:flex;align-items:center;justify-content:center;font-weight:700">${b.initials}</div>${b.banque}</div><div class="fsec">Autorisations et utilisations (KTND)</div>`+b.produits.map((p,i)=>`<div class="row2"><div class="fg"><label>${p.nom} — Autorisation</label><input type="number" id="ba_${i}" value="${p.auth}" min="0" step="50"></div><div class="fg"><label>${p.nom} — Utilisation</label><input type="number" id="bu_${i}" value="${p.used}" min="0" step="10"></div></div>`).join('');
+}
+
+function openAddBank(){
+  editId=null; editMod='bank-new';
+  document.getElementById('modal-bg').classList.add('open');
+  document.getElementById('modal-title').textContent='Ajouter une banque';
+  const PRODS=['Découvert','Escompte','FED','Financement Stocks','Fin. Droits Douane'];
+  document.getElementById('modal-body').innerHTML=`<div class="row2"><div class="fg"><label>Nom de la banque</label><input id="f_bname" placeholder="AMEN BANK"></div><div class="fg"><label>Couleur</label><input id="f_bcolor" type="color" value="#6366F1" style="height:40px;padding:4px;cursor:pointer"></div></div><div class="fsec">Autorisations initiales (KTND)</div>`+PRODS.map((p,i)=>`<div class="row2"><div class="fg"><label>${p} — Autorisation</label><input type="number" id="na_${i}" value="500" min="0"></div><div class="fg"><label>${p} — Utilisation</label><input type="number" id="nu_${i}" value="0" min="0"></div></div>`).join('');
+}
+
+async function delRow(arr,id){
+  if(!confirm('Supprimer cet enregistrement ?'))return;
+  D[arr]=D[arr].filter(r=>r.id!==id);
+  addAudit('SUPPRESSION',arr,'Enregistrement supprimé');
+  await saveData();
+  renderAll(); applyRole();
+  notif('Enregistrement supprimé ✓');
+}
+
+async function delBank(id,name){
+  if(!confirm(`Supprimer la banque "${name}" ?\n\nCette action est irréversible.`))return;
+  D.lignes=D.lignes.filter(b=>b.id!==id);
+  addAudit('SUPPRESSION','Lignes Bancaires',`Banque "${name}" supprimée`);
+  await saveData();
+  renderAll(); applyRole();
+  notif(`Banque "${name}" supprimée ✓`);
+}
+
+async function delUser(id,name){
+  if(!confirm(`Supprimer l'utilisateur "${name}" ?`))return;
+  D.users=D.users.filter(u=>u.id!==id);
+  addAudit('SUPPRESSION','Administration',`Utilisateur "${name}" supprimé`);
+  await saveData(); renderAdmin();
+  notif(`"${name}" supprimé ✓`);
+}
+
+// ============================================================
+// EXPORT / IMPORT / RESET
+// ============================================================
+function exportJSON(){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(D,null,2)],{type:'application/json'}));
+  a.download='fintrack_backup_'+new Date().toISOString().slice(0,10)+'.json';
+  a.click(); notif('Backup exporté ✓');
+}
+function importJSON(){
+  const inp=document.createElement('input'); inp.type='file'; inp.accept='.json';
+  inp.onchange=async e=>{
+    const f=e.target.files[0]; if(!f)return;
+    const r=new FileReader();
+    r.onload=async ev=>{
+      try{
+        const p=JSON.parse(ev.target.result);
+        Object.keys(D).forEach(k=>{if(p[k])D[k]=p[k];});
+        await saveData(); renderAll(); applyRole(); notif('Données importées ✓');
+      }catch(e){alert('Fichier JSON invalide.');}
+    };
+    r.readAsText(f);
+  };
+  inp.click();
+}
+function resetData(){
+  if(!confirm('Réinitialiser toutes les données ?\n\nCette action est irréversible.'))return;
+  localStorage.removeItem('ft_data'); location.reload();
+}
+
+// ============================================================
+// INIT
+// ============================================================
+document.addEventListener('keydown',e=>{ if(e.key==='Escape')closeModal(); });
+document.getElementById('inp-pass').addEventListener('keydown',e=>{ if(e.key==='Enter')doLogin(); });
+document.getElementById('inp-name').addEventListener('keydown',e=>{ if(e.key==='Enter')doLogin(); });
+</script>
+</body>
+</html>
